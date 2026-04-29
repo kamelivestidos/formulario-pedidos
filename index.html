@@ -1,0 +1,167 @@
+
+<style>
+  .form-section { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 12px; }
+  .section-title { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 10px; }
+  label { font-size: 14px; color: var(--color-text-secondary); display: block; margin-bottom: 4px; }
+  input[type="text"], input[type="number"], textarea, select { width: 100%; box-sizing: border-box; }
+  textarea { resize: vertical; min-height: 70px; }
+  .talle-row { display: grid; grid-template-columns: 90px 1fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .talle-label { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+  .add-btn { background: none; border: 0.5px dashed var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 6px 14px; font-size: 13px; color: var(--color-text-secondary); cursor: pointer; width: 100%; margin-top: 4px; }
+  .add-btn:hover { background: var(--color-background-secondary); }
+  .remove-btn { background: none; border: none; color: var(--color-text-tertiary); cursor: pointer; font-size: 18px; padding: 0 4px; line-height: 1; }
+  .remove-btn:hover { color: var(--color-text-danger, #c00); }
+  .generate-btn { background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 10px 20px; font-size: 15px; font-weight: 500; cursor: pointer; width: 100%; margin-top: 4px; }
+  .generate-btn:hover { background: var(--color-background-secondary); }
+  #output-area { display: none; background: var(--color-background-secondary); border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); padding: 1rem 1.25rem; margin-top: 12px; }
+  #output-text { font-family: var(--font-mono); font-size: 13px; color: var(--color-text-primary); white-space: pre-wrap; line-height: 1.6; }
+  .copy-btn { background: none; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 6px 16px; font-size: 13px; cursor: pointer; color: var(--color-text-secondary); margin-top: 10px; }
+  .copy-btn:hover { background: var(--color-background-primary); }
+  .col-header { font-size: 12px; color: var(--color-text-tertiary); }
+  .total-badge { font-size: 13px; color: var(--color-text-secondary); margin-top: 6px; }
+</style>
+
+<h2 class="sr-only">Formulario de pedido de producción de vestidos</h2>
+
+<div style="padding: 1rem 0 0.5rem;">
+
+<div class="form-section">
+  <p class="section-title">1. Modelo de vestido</p>
+  <input type="text" id="modelo" placeholder="Ej: Vestido Aura, Vestido largo drapeado…" />
+</div>
+
+<div class="form-section">
+  <p class="section-title">2. Modista asignada</p>
+  <input type="text" id="modista" placeholder="Nombre completo" />
+</div>
+
+<div class="form-section">
+  <p class="section-title">3 & 4. Talles y colores</p>
+  <div style="display: grid; grid-template-columns: 90px 1fr 1fr auto; gap: 8px; margin-bottom: 6px;">
+    <span class="col-header">Talle</span>
+    <span class="col-header">Unidades</span>
+    <span class="col-header">Color</span>
+    <span></span>
+  </div>
+  <div id="talles-container"></div>
+  <button class="add-btn" onclick="addTalle()">+ Agregar talle</button>
+  <p class="total-badge">Total: <span id="total-unidades">0</span> unidades</p>
+</div>
+
+<div class="form-section">
+  <p class="section-title">5. Tela a enviar</p>
+  <textarea id="tela" placeholder="Ej: 15 metros lino negro + 10 metros lino beige"></textarea>
+</div>
+
+<div class="form-section">
+  <p class="section-title">6. Cierres</p>
+  <input type="text" id="cierres" placeholder="Ej: 20 cierres invisibles negros de 50 cm" />
+</div>
+
+<div class="form-section">
+  <p class="section-title">7. Observaciones adicionales</p>
+  <textarea id="observaciones" placeholder="Terminaciones, tiempos de entrega, referencias especiales…"></textarea>
+</div>
+
+<button class="generate-btn" onclick="generateOrder()">Generar pedido ↗</button>
+
+<div id="output-area">
+  <p style="font-size: 13px; font-weight: 500; color: var(--color-text-secondary); margin: 0 0 8px;">Pedido generado</p>
+  <pre id="output-text"></pre>
+  <button class="copy-btn" onclick="copyOutput()">Copiar texto</button>
+</div>
+
+</div>
+
+<script>
+  const tallesDefault = ['S','M','L'];
+  let talles = [];
+
+  function addTalle(label='') {
+    talles.push({ label, unidades: '', color: '' });
+    renderTalles();
+  }
+
+  function removeTalle(i) {
+    talles.splice(i,1);
+    renderTalles();
+  }
+
+  function renderTalles() {
+    const c = document.getElementById('talles-container');
+    c.innerHTML = '';
+    talles.forEach((t,i) => {
+      const row = document.createElement('div');
+      row.className = 'talle-row';
+      row.innerHTML = `
+        <input type="text" value="${t.label}" placeholder="Talle" style="font-weight:500;" oninput="talles[${i}].label=this.value" />
+        <input type="number" min="0" value="${t.unidades}" placeholder="0" oninput="talles[${i}].unidades=this.value; updateTotal();" />
+        <input type="text" value="${t.color}" placeholder="Ej: negro" oninput="talles[${i}].color=this.value" />
+        <button class="remove-btn" onclick="removeTalle(${i})">×</button>
+      `;
+      c.appendChild(row);
+    });
+    updateTotal();
+  }
+
+  function updateTotal() {
+    const sum = talles.reduce((a,t) => a + (parseInt(t.unidades)||0), 0);
+    document.getElementById('total-unidades').textContent = sum;
+  }
+
+  function generateOrder() {
+    const modelo = document.getElementById('modelo').value.trim() || '—';
+    const modista = document.getElementById('modista').value.trim() || '—';
+    const tela = document.getElementById('tela').value.trim() || '—';
+    const cierres = document.getElementById('cierres').value.trim() || '—';
+    const obs = document.getElementById('observaciones').value.trim() || '—';
+    const total = talles.reduce((a,t) => a + (parseInt(t.unidades)||0), 0);
+
+    let talleLines = talles.map(t =>
+      `   • Talle ${t.label||'?'}: ${t.unidades||0} unidades – Color: ${t.color||'—'}`
+    ).join('\n') || '   —';
+
+    const texto =
+`📋 MODELO DE PEDIDO – PRODUCCIÓN DE VESTIDOS
+${'─'.repeat(44)}
+
+1. Modelo de vestido:
+   ${modelo}
+
+2. Modista asignada:
+   ${modista}
+
+3. Cantidad total de vestidos:
+   ${total} unidades
+
+4. Detalle por talle y color:
+${talleLines}
+
+5. Cantidad de tela a enviar:
+   ${tela}
+
+6. Cantidad de cierres:
+   ${cierres}
+
+7. Observaciones adicionales:
+   ${obs}
+
+${'─'.repeat(44)}`;
+
+    const area = document.getElementById('output-area');
+    document.getElementById('output-text').textContent = texto;
+    area.style.display = 'block';
+    area.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function copyOutput() {
+    const txt = document.getElementById('output-text').textContent;
+    navigator.clipboard.writeText(txt).then(() => {
+      const btn = document.querySelector('.copy-btn');
+      btn.textContent = 'Copiado';
+      setTimeout(() => btn.textContent = 'Copiar texto', 2000);
+    });
+  }
+
+  tallesDefault.forEach(l => addTalle(l));
+</script>
